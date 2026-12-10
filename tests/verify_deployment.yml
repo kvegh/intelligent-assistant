@@ -1,0 +1,102 @@
+---
+- name: Verify the deployed automation intelligent assistant
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  no_log: true
+  vars:
+    wf5_gateway: "{{ wf5_aap_url | regex_replace('/$', '') }}"
+    wf5_headers:
+      Authorization: "Bearer {{ wf5_aap_token }}"
+    wf5_questions:
+      - name: documentation
+        query: >-
+          Using the official Ansible Automation Platform documentation, which
+          inventory variable makes the external AAP MCP server read-only, and
+          what value enforces that mode? Cite the official documentation through
+          your normal references. Return only this JSON object, with the correct
+          variable name and a JSON boolean: {"variable": "name", "value": false}.
+          Do not query or change any live AAP resources.
+      - name: controller
+        query: >-
+          Use only the read-only AAP Controller tool api_job_templates_list.
+          Call it once with page="1" and page_size="3". Do not launch jobs or
+          change anything. Return only JSON containing the total count and the
+          first three results in the exact API order, without reordering:
+          {"count": 0, "templates": [{"id": 0, "name": "name"}]}.
+          Replace the example values with the actual tool result, and include
+          fewer than three templates if the API returns fewer.
+  pre_tasks:
+    - name: Require protected target and authentication inputs
+      ansible.builtin.assert:
+        that:
+          - wf5_aap_url is defined and wf5_aap_url is string
+          - wf5_aap_token is defined and wf5_aap_token is string and wf5_aap_token | length > 0
+        fail_msg: Supply the authorized AAP HTTPS origin and existing protected token.
+
+    - name: Require an HTTPS origin without embedded credentials or query values
+      ansible.builtin.assert:
+        that:
+          - wf5_aap_url | urlsplit('scheme') == 'https'
+          - wf5_aap_url | urlsplit('hostname') | default('', true) | length > 0
+          - wf5_aap_url | urlsplit('username') is none
+          - wf5_aap_url | urlsplit('password') is none
+          - wf5_aap_url | urlsplit('path') in ['', '/']
+          - wf5_aap_url | urlsplit('query') == ''
+          - wf5_aap_url | urlsplit('fragment') == ''
+        fail_msg: The test target must be an HTTPS origin with credentials supplied separately.
+
+  tasks:
+    # No certified/native AAP module submits assistant inference requests.
+    # Use the supported HTTP facade. Rationale: README.md#functional-test-interface.
+    - name: Read the independent Controller result before inference
+      ansible.builtin.uri:
+        url: "{{ wf5_gateway }}/api/controller/v2/job_templates/?page=1&page_size=3"
+        headers: "{{ wf5_headers }}"
+        ca_path: "{{ wf5_ca_path | default(omit) }}"
+        validate_certs: true
+        use_netrc: false
+        follow_redirects: none
+        return_content: true
+        timeout: 120
+        status_code: 200
+      register: wf5_before
+
+    - name: Check both assistant workflows
+      ansible.builtin.include_tasks: tasks/assert_response.yml
+      loop: "{{ wf5_questions }}"
+      loop_control:
+        loop_var: wf5_question
+        label: "{{ wf5_question.name }}"
+
+    - name: Read the independent Controller result after inference
+      ansible.builtin.uri:
+        url: "{{ wf5_gateway }}/api/controller/v2/job_templates/?page=1&page_size=3"
+        headers: "{{ wf5_headers }}"
+        ca_path: "{{ wf5_ca_path | default(omit) }}"
+        validate_certs: true
+        use_netrc: false
+        follow_redirects: none
+        return_content: true
+        timeout: 120
+        status_code: 200
+      register: wf5_after
+
+    - name: Require a stable Controller reference during the test
+      ansible.builtin.assert:
+        that:
+          - wf5_before.json.count == wf5_after.json.count
+          - wf5_before.json.results | map(attribute='id') | list == wf5_after.json.results | map(attribute='id') | list
+          - wf5_before.json.results | map(attribute='name') | list == wf5_after.json.results | map(attribute='name') | list
+        fail_msg: Controller data changed during the test; no stable result can be accepted.
+      no_log: false
+
+    - name: Report verified functional outcomes without protected response data
+      ansible.builtin.debug:
+        msg:
+          result: PASS
+          checks:
+            - Documentation fact and official reference
+            - Actual read-only Controller MCP call and successful result
+            - Independent Controller count and template comparison
+      no_log: false

@@ -1,16 +1,20 @@
 # Automation intelligent assistant
 
-Documentation and issue evidence for the Ansible Automation Platform (AAP)
-intelligent assistant. AutoDeploy owns the existing AAP installation and its
-private configuration. This repository currently has no deployment playbook or
-automated test of the deployed chatbot.
+Documentation, issue evidence and functional tests for the Ansible Automation
+Platform (AAP) intelligent assistant. Test source version: **0.0.1**. AutoDeploy
+owns the AAP installation and its private configuration; this repository adds
+no second deployment playbook or installer.
 
 ## Current scope
 
-The user resumed the WF5 review on 2026-12-10. Preserve the existing Gemini
-configuration: the earlier user decision to restore the golden-image baseline
-included the chatbot provider, model and MCP settings. This review has not
-selected another backend, another credential source or another installer.
+The user resumed WF5 on 2026-12-10 and requested that the working production
+solution be adapted to the selected test AAP. Authorized read-only inspection
+identified that reference as **Claude Opus 4.6 through an OpenAI-compatible MaaS
+endpoint**. This supersedes this README's earlier Gemini-preservation assumption;
+it is reuse of the requested reference, not an independent provider selection.
+Actual endpoint, model identifier and protected API key belong in AutoDeploy's
+private configuration. Source changes and health probes do not establish that
+the adapted solution works through the deployed assistant.
 
 AutoDeploy already passes the provider, endpoint, model, protected API key and
 MCP switches to the vendor installer. The separate private companion's older
@@ -40,22 +44,118 @@ service restart or configuration change was made during this recheck. See the
 The native model-ID input feeds both chat pipelines and the chatbot's
 `INFERENCE_MODEL`. Synthetic bare and prefixed IDs remained aligned. The large
 manual model-mesh override in the older notes is not an assumed requirement.
-The current provider's canonical model ID and the installed adapter's tool-call
-compatibility still need verification. Historical Gemini availability and
+The requested reference's exact model ID and the target adapter's tool-call
+compatibility still need verification on the selected test installation. Historical Gemini availability and
 compatibility claims below are not current test results.
 
-## Proposed repair and acceptance boundary
+## Repair ownership and acceptance boundary
 
-A small guarded post-install update of the missing model registration, followed
-by a change-triggered chatbot-service restart, is a proposal only. No workaround
-has been selected or implemented. The checked vendor role exposes model and
-agent settings, but no full registration-block override. The documented
-`ansible.platform` module interface does not manage that registry.
+AutoDeploy **0.25.0** publishes the guarded registration repair and owns any
+change-triggered chatbot restart. Source publication does not establish deployed
+functional acceptance. The checked vendor role exposes model and agent settings, but no full
+registration-block override. The documented `ansible.platform` module interface
+does not manage that registry. This repository tests the resulting assistant;
+it does not introduce another installer or configuration owner.
 
-The deployment acceptance scope must include a real documentation question and
-a read-only MCP question through the chatbot. Health checks and source rendering
-alone do not establish that behavior. No repeatable deployed functional test or
-test command exists in this repository yet; WF5 is unfinished.
+The deployment acceptance scope includes a real documentation question and a
+read-only MCP question through the chatbot. Health checks and source rendering
+alone do not establish that behavior. The versioned test below provides those
+checks; live acceptance remains unverified until it passes against the repaired
+installation. Offline fixtures do not establish deployed behavior.
+
+## Deployed functional test
+
+Run [tests/verify_deployment.yml](tests/verify_deployment.yml) against the
+explicitly authorized AAP instance after its assistant/MaaS setup is complete.
+Use an existing Ansible Core 2.20 execution environment; only builtin modules
+and filters are required. No package or collection installation is part of the
+test. Supply these values through the existing protected input mechanism:
+
+| Input | Meaning |
+| --- | --- |
+| `wf5_aap_url` | Selected AAP HTTPS origin, without credentials or a path |
+| `wf5_aap_token` | Existing protected AAP token for the selected test principal |
+| `wf5_ca_path` | Optional existing CA bundle when system trust is insufficient |
+
+The principal must be entitled to use Lightspeed and read the selected
+Controller objects. The assistant facade requires token scopes `read` and
+`write`; that requirement does not itself grant resource permissions. The
+verified embedded Lightspeed MCP Controller implementation restricts operations
+to HTTP GET through `AllowOnlyMethodsRule(["GET"])`. Confirm that prerequisite
+for the target before testing. The separate external AAP MCP server's
+`mcp_allow_write_operations` flag does not govern this embedded server, and this
+test does not claim that every configured MCP server is read-only. No account,
+role grant, token store or service setting is created by the test.
+
+Example, with an existing protected input file:
+
+```sh
+ansible-playbook -i localhost, tests/verify_deployment.yml \
+  --extra-vars @/path/to/protected-wf5-inputs.yml
+```
+
+Use the already approved Vault argument if that file is encrypted. Never put a
+password/token directly in command arguments or commit the protected input file.
+TLS validation stays enabled; the playbook exposes no TLS-disable switch.
+
+The test submits two fresh assistant prompts without overriding its configured
+model/provider:
+
+1. Answer a concrete documentation question about the external AAP MCP
+   read-only setting. The answer must contain the correct variable and boolean,
+   cite official AAP documentation, and make no live MCP resource call.
+2. Call the verified embedded `api_job_templates_list` tool once with string
+   arguments `page="1"`, `page_size="3"`. Require its real call/result IDs and
+   successful result, then compare the reported total and first three template
+   IDs/names with an independent same-principal Controller API read. Another
+   read after both prompts detects changes to that reference during the test.
+
+Each HTTP request has a 120-second socket timeout and no automatic retry.
+Errors, missing stream completion, truncation, unexpected tools, unmatched
+results and incorrect data fail with a nonzero Ansible exit. Success returns
+exit 0 and a final `result: PASS` with the three checked outcomes. Protected
+inputs, assistant answers and operational object details remain hidden in logs.
+
+The test creates only its two new assistant conversations. It does not read or
+delete existing history. If the deployment retains conversation history, remove
+these test conversations through its supported UI when no longer needed; the
+facade schema does not expose a conversation-delete API. The test launches no
+jobs and changes no Controller resources. Its scope is one documented fact,
+one real MCP list operation and the configured model route; it is not a general
+answer-quality benchmark or a formal full-project review.
+
+### Functional test interface
+
+The installed AAP 2.7 facade accepts JSON at
+`/api/lightspeed/v1/ai/streaming_chat/`. Requests contain `query` and
+`media_type: application/json`; the deployment's configured model/provider are
+retained. The verified response is SSE with `data: ` JSON lines. Error handling
+must inspect the stream because an HTTP 200 can contain a backend model error.
+Tool events can be carried under `original` when UI tool display is disabled;
+MCP calls/results use inner `type: mcp_call`, paired IDs and explicit status.
+Raw backend citation records use `doc_url`/`doc_title`; the facade JSON schema
+uses `docs_url`/`title`, but does not rename forwarded streaming records.
+Native file-search events remain distinct from live MCP calls. Tool discovery
+is not accepted as proof that the list operation ran.
+
+The verified production MCP formatter returns one text block. Its output is a
+JSON object with one `text` field holding the Controller JSON response body. The
+test decodes those two explicit JSON layers and compares the actual tool body
+with the independent Controller read, before comparing the model answer. It
+rejects an HTTP error hidden inside a successful tool wrapper. Target runtime
+equivalence still needs the coordinated live check; another wrapper fails
+explicitly instead of being decoded through a speculative fallback.
+
+The existing certified AAP configuration modules do not submit assistant
+inference requests. `ansible.builtin.uri`, native JSON filters and assertions
+cover this supported HTTP interface without a custom client, filter plugin,
+streaming framework or additional dependency. The included assertion task file
+is reused for both requests and processes token fragments in memory, without
+running one Ansible task per token.
+
+Source checks and live test results are recorded separately in the decision
+history. Live HTTP/model requests have not been run as part of this source
+preparation.
 
 ## References
 
@@ -66,3 +166,9 @@ test command exists in this repository yet; WF5 is unfinished.
 - [AAP 2.7 provider configuration](https://docs.redhat.com/en/documentation/red_hat_ansible_automation_platform/2.7/extend-provider_configuration_values)
 - [AAP 2.7 platform modules](https://docs.redhat.com/en/documentation/red_hat_ansible_automation_platform/2.7/configure-ansible_platform_collection_modules)
 - [Google OpenAI-compatible API and model listing](https://ai.google.dev/gemini-api/docs/openai)
+
+API references: [upstream facade schema](https://github.com/ansible/ansible-ai-connect-service/blob/main/tools/openapi-schema/ansible-ai-connect-service.yaml),
+[stream framing](https://github.com/ansible/ansible-ai-connect-service/blob/main/ansible_ai_connect/ai/api/model_pipelines/http/pipelines.py),
+and [AAP MCP access controls](https://docs.redhat.com/en/documentation/red_hat_ansible_automation_platform/2.7/extend-con_about_ansible_mcp_server).
+The installed schema/implementation was checked before writing these tests;
+upstream `main` alone is not proof of installed compatibility.

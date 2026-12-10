@@ -1,5 +1,89 @@
 # Design decisions history
 
+## Add native deployed functional tests (0.0.1) — 2026-12-10 11:13 CET
+
+Add a builtin-only Ansible functional playbook and one included assertion task
+file. AutoDeploy retains installation/private CaC ownership. The test asks one
+real documentation question and one read-only Controller list question through
+the installed assistant facade, without overriding its selected model/provider.
+The user requested reuse of the verified production reference; no additional
+provider, credential source, account, framework or service is selected here.
+
+Read the full authoritative agent code-review policy and official AAP 2.7
+assistant/MCP documentation. Authorized source inspection established the actual
+installed request serializer and SSE producer: JSON data lines, retained
+original tool events, MCP call/result IDs, native file-search/discovery types,
+and raw backend citation keys doc_url/doc_title. The facade's non-streaming
+OpenAPI reference names differ, so it is insufficient alone for SSE validation.
+The embedded Controller MCP allows GET only; the separate external MCP write
+flag does not govern it. Exact api_job_templates_list arguments are string
+page/page_size, without order_by. Existing protected authentication is supplied
+externally; the test creates or changes no access controls.
+
+The documentation oracle checks a documented setting/value and an official
+reference. The Controller oracle checks actual tool execution and a successful
+paired result, then compares total/first-three IDs and names with independent
+same-principal API reads. Backend errors inside HTTP 200, absent/truncated
+streams, unexpected operations, missing/mismatched MCP evidence and failed tool
+results cannot count as success. Responses and credentials remain hidden; the
+machine result contains only checked outcome labels. No certified AAP module
+submits assistant inference requests; native uri/JSON filters/assertions avoid
+a custom client or parser. README documents inputs, command and limitations.
+
+Source verification:
+- Initial YAML parsing found escaped-regex and inline-mapping assertion defects;
+  both were corrected, with parse passing by 2026-12-10 11:09:21 CET. Exact
+  first-failure time is unavailable; no deployment/model request was involved.
+- Existing offline Ansible Core 2.20.10/Python 3.12.15 passed actual source syntax
+  and seven positive/negative stream fixtures in 7.895 seconds. Correcting the
+  citation contract to the installed producer and rejecting failed RAG results
+  then passed three focused delta fixtures in 3.976 seconds, collected at
+  2026-12-10 11:13:27 CET. No pulls, installs, host mounts or network were used.
+- Whitespace checks passed. Strict lint/APME and formal full-project review
+  were not performed. Total active effort versus waiting was not measured.
+
+Production installed-source inspection subsequently established the exact
+single-text MCP conversion: one JSON object with a text field containing the
+Controller JSON body, without an extra content-array layer. Add only those two
+explicit native from_json decodes and compare the actual tool body with the
+independent API reference. Four focused decoder fixtures passed in 4.634 seconds
+(correct result, inner HTTP error, incorrect body and different wrapper),
+collected at 2026-12-10 11:25:57 CET. Target runtime equivalence remains unproved
+until the coordinated live run; an unexpected format fails explicitly.
+
+This source proof removed the earlier capture/classifier diagnostic plan.
+That temporary diagnostic code was never executed and was removed. The simple
+execution route streams source/protected input into the existing EE, uses only
+owner-private container-temporary files, and retains the actual Ansible status.
+An offline empty-input preflight stopped before HTTP; no token loader or live
+request ran. No capture feature, new framework or generic recursive parser was
+added to the project.
+
+Live HTTP/model execution, deployed functional acceptance and a normal AAP
+end-to-end run remain unperformed for this source increment. The test leaves
+only its own fresh assistant conversations if history is retained; it does not
+read/delete earlier history or launch jobs. Implementation commit: pending.
+
+
+## Reuse the verified production reference — 2026-12-10 CET
+
+The user requested that the already working production assistant solution be
+read, adapted to the selected test AAP and represented by lean deployment code
+and CaC. Authorized read-only inspection of the production operator guide and
+active configuration identified Claude Opus 4.6 through an OpenAI-compatible
+MaaS endpoint. This evidence supersedes the Gemini-preservation assumption
+recorded earlier today; it does not represent an independent provider choice.
+Exact message and inspection times are unavailable in this repository record.
+
+Actual endpoint, model identifier and API credential remain protected
+AutoDeploy configuration. This public record contains no installation-specific
+values. Deployed acceptance must include a real documentation question and a
+read-only AAP/MCP query through the assistant. Test implementation is being
+prepared against the installed request/response interface. No model request,
+deployment, restart or live acceptance is claimed by this documentation change.
+No new framework or custom stream client has been selected.
+
+
 ## Resume WF5 and record the bundle-source recheck — 2026-12-10 09:48 CET
 
 The user resumed WF5 and asked to finish it; the exact instruction time is not

@@ -1,0 +1,129 @@
+---
+# Parse the installed facade's SSE JSON records using native filters only.
+# Retained original tool events are evidence even when UI tool display is off.
+- name: Ask the assistant through the supported streaming facade
+  ansible.builtin.uri:
+    url: "{{ wf5_gateway }}/api/lightspeed/v1/ai/streaming_chat/"
+    method: POST
+    headers: "{{ wf5_headers | combine({'Accept': 'text/event-stream'}) }}"
+    body_format: json
+    body:
+      query: "{{ wf5_question.query }}"
+      media_type: application/json
+    ca_path: "{{ wf5_ca_path | default(omit) }}"
+    validate_certs: true
+    use_netrc: false
+    follow_redirects: none
+    return_content: true
+    timeout: 120
+    status_code: 200
+  register: wf5_http
+
+- name: Decode the verified SSE data-line format
+  ansible.builtin.set_fact:
+    wf5_events: "{{ wf5_http.content | regex_findall('(?m)^data: (.*)$') | map('from_json') | list }}"
+
+- name: Require a complete error-free response
+  ansible.builtin.assert:
+    that:
+      - wf5_http.content_type is match('^text/event-stream')
+      - wf5_events | selectattr('event', 'equalto', 'start') | list | length == 1
+      - wf5_events | selectattr('event', 'equalto', 'end') | list | length == 1
+      - wf5_events | selectattr('event', 'equalto', 'error') | list | length == 0
+    fail_msg: The assistant did not return a complete error-free event stream.
+  no_log: false
+
+- name: Collect answer text and original tool evidence without per-token tasks
+  ansible.builtin.set_fact:
+    wf5_answer_text: "{{ wf5_events | selectattr('event', 'equalto', 'token') | map(attribute='data.token') | join('') }}"
+    wf5_end: "{{ (wf5_events | selectattr('event', 'equalto', 'end') | first).data }}"
+    wf5_tool_events: >-
+      {{ (wf5_events | selectattr('original', 'defined') | map(attribute='original') | list)
+         + (wf5_events | selectattr('event', 'in', ['tool_call', 'tool_result']) | list) }}
+
+- name: Read the requested JSON answer and classify native MCP events
+  ansible.builtin.set_fact:
+    wf5_answer: >-
+      {{ wf5_answer_text | trim | regex_replace('^```(?:json)?', '')
+         | regex_replace('```$', '') | trim | from_json }}
+    wf5_mcp_calls: "{{ wf5_tool_events | selectattr('event', 'equalto', 'tool_call') | selectattr('data.type', 'equalto', 'mcp_call') | list }}"
+    wf5_mcp_results: "{{ wf5_tool_events | selectattr('event', 'equalto', 'tool_result') | selectattr('data.type', 'equalto', 'mcp_call') | list }}"
+
+- name: Reject truncated answers and unknown tool event types
+  ansible.builtin.assert:
+    that:
+      - wf5_end.truncated is defined and wf5_end.truncated is false
+      - wf5_tool_events | map(attribute='data.type') | difference(['mcp_call', 'mcp_list_tools', 'file_search_call']) | length == 0
+      - wf5_tool_events | selectattr('event', 'equalto', 'tool_result') | rejectattr('data.type', 'equalto', 'mcp_list_tools') | map(attribute='data.status') | difference(['success', 'completed']) | length == 0
+    fail_msg: The assistant answer was truncated, used an unsupported tool type or returned a failed tool result.
+  no_log: false
+
+- name: Verify the documented fact and an official product reference
+  ansible.builtin.assert:
+    that:
+      - wf5_answer.variable == 'mcp_allow_write_operations'
+      - wf5_answer.value is false
+      - wf5_end.referenced_documents | default([]) | selectattr('doc_url', 'defined') | map(attribute='doc_url') | select('string') | select('match', '^https://docs[.]redhat[.]com/[^/]+/documentation/red_hat_ansible_automation_platform/') | list | length > 0
+      - wf5_mcp_calls | length == 0 and wf5_mcp_results | length == 0
+    fail_msg: The documentation answer lacks the expected fact/reference or made an unexpected MCP call.
+  when: wf5_question.name == 'documentation'
+  no_log: false
+
+- name: Require the exact read-only Controller operation and its result
+  ansible.builtin.assert:
+    that:
+      - wf5_mcp_calls | length == 1 and wf5_mcp_results | length == 1
+      - wf5_mcp_calls[0].data.name == 'api_job_templates_list'
+      - wf5_mcp_calls[0].data.args.page == '1'
+      - wf5_mcp_calls[0].data.args.page_size == '3'
+      - wf5_mcp_calls[0].data.args.keys() | difference(['page', 'page_size', 'server_label']) | length == 0
+      - wf5_mcp_results[0].data.id == wf5_mcp_calls[0].data.id
+      - wf5_mcp_results[0].data.status == 'success'
+      - wf5_mcp_results[0].data.content is string and wf5_mcp_results[0].data.content | length > 0
+    fail_msg: The assistant did not complete the exact expected read-only Controller MCP operation.
+  when: wf5_question.name == 'controller'
+  no_log: false
+
+- name: Decode the single-text MCP result wrapper
+  ansible.builtin.set_fact:
+    wf5_tool_wrapper: "{{ wf5_mcp_results[0].data.content | from_json }}"
+  when: wf5_question.name == 'controller'
+
+- name: Require the verified MCP text wrapper
+  ansible.builtin.assert:
+    that:
+      - wf5_tool_wrapper is mapping
+      - wf5_tool_wrapper.keys() | list == ['text']
+      - wf5_tool_wrapper.text is string and wf5_tool_wrapper.text | length > 0
+    fail_msg: The Controller MCP result does not match the verified single-text wrapper.
+  when: wf5_question.name == 'controller'
+  no_log: false
+
+- name: Decode the actual Controller HTTP response body
+  ansible.builtin.set_fact:
+    wf5_tool_body: "{{ wf5_tool_wrapper.text | from_json }}"
+  when: wf5_question.name == 'controller'
+
+- name: Compare the actual MCP response body with the Controller reference
+  ansible.builtin.assert:
+    that:
+      - wf5_tool_body is mapping
+      - "'count' in wf5_tool_body and 'results' in wf5_tool_body"
+      - wf5_tool_body.count is integer and wf5_tool_body.count == wf5_before.json.count
+      - wf5_tool_body.results is sequence and wf5_tool_body.results is not string
+      - wf5_tool_body.results | map(attribute='id') | list == wf5_before.json.results | map(attribute='id') | list
+      - wf5_tool_body.results | map(attribute='name') | list == wf5_before.json.results | map(attribute='name') | list
+    fail_msg: The actual Controller MCP response is an error or does not match the independent API result.
+  when: wf5_question.name == 'controller'
+  no_log: false
+
+- name: Compare the assistant answer with the independent Controller result
+  ansible.builtin.assert:
+    that:
+      - wf5_answer.count is integer and wf5_answer.count == wf5_before.json.count
+      - wf5_answer.templates is sequence and wf5_answer.templates is not string
+      - wf5_answer.templates | map(attribute='id') | list == wf5_before.json.results | map(attribute='id') | list
+      - wf5_answer.templates | map(attribute='name') | list == wf5_before.json.results | map(attribute='name') | list
+    fail_msg: The assistant count or template list does not match the independent Controller result.
+  when: wf5_question.name == 'controller'
+  no_log: false
