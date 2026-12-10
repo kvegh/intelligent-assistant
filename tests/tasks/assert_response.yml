@@ -5,7 +5,7 @@
   ansible.builtin.uri:
     url: "{{ wf5_gateway }}/api/lightspeed/v1/ai/streaming_chat/"
     method: POST
-    headers: "{{ wf5_headers | combine({'Accept': 'text/event-stream'}) }}"
+    headers: "{{ wf5_headers }}"
     body_format: json
     body:
       query: "{{ wf5_question.query }}"

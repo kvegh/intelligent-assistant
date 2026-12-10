@@ -1,5 +1,34 @@
 # Design decisions history
 
+## Correct facade request negotiation (0.0.2) — 2026-12-10 12:41:33 CET
+
+The first coordinated deployed functional run reached the selected test AAP:
+its independent Controller GET passed, but the documentation POST at
+2026-12-10 12:35:27.895 CET returned HTTP 406. The process exited 2 before SSE
+assertions; the second prompt did not run. This is a real HTTP client failure,
+not proof of a model/RAG failure or of completed inference. No response payload,
+credential or installation-specific address is recorded here.
+
+Read-only installed-source inspection confirmed that StreamingChat inherits
+DRF APIView's JSONRenderer/BrowsableAPIRenderer defaults without an override.
+APIView.initial performs content negotiation before dispatching the view, and
+the negotiator raises NotAcceptable when the restrictive event-stream Accept
+header matches neither renderer. With no explicit Accept header it uses */*.
+The streaming view can then return its StreamingHttpResponse.
+
+Remove only the restrictive Accept merge and retain the existing authentication
+headers. Keep TLS validation, protected inputs, both prompts, model route,
+response Content-Type and complete SSE/tool assertions unchanged. No service,
+authentication, permission or provider configuration is changed. The diagnosed
+header defect justifies a later coordinated repeat; no retry is automatic.
+
+Native source syntax passed. Both affected existing stream fixtures passed
+(documentation and Controller), with a combined fixture duration of 2.743 s.
+These were offline checks in the existing execution environment; no model
+request or live retry occurred. Live repeat and full functional acceptance
+remain pending coordinated execution. Implementation commit: pending.
+
+
 ## Add native deployed functional tests (0.0.1) — 2026-12-10 11:13 CET
 
 Add a builtin-only Ansible functional playbook and one included assertion task

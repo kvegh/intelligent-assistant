@@ -1,7 +1,7 @@
 # Automation intelligent assistant
 
 Documentation, issue evidence and functional tests for the Ansible Automation
-Platform (AAP) intelligent assistant. Test source version: **0.0.1**. AutoDeploy
+Platform (AAP) intelligent assistant. Test source version: **0.0.2**. AutoDeploy
 owns the AAP installation and its private configuration; this repository adds
 no second deployment playbook or installer.
 
@@ -129,7 +129,11 @@ answer-quality benchmark or a formal full-project review.
 The installed AAP 2.7 facade accepts JSON at
 `/api/lightspeed/v1/ai/streaming_chat/`. Requests contain `query` and
 `media_type: application/json`; the deployment's configured model/provider are
-retained. The verified response is SSE with `data: ` JSON lines. Error handling
+retained. Leave request Accept negotiation at its ordinary default: the facade's
+DRF renderers accept JSON/browser formats before the view returns its streaming
+response. Restricting Accept to `text/event-stream` makes that initial negotiation
+fail with HTTP 406. The test still requires an actual SSE response Content-Type
+and complete `data: ` JSON records. Error handling
 must inspect the stream because an HTTP 200 can contain a backend model error.
 Tool events can be carried under `original` when UI tool display is disabled;
 MCP calls/results use inner `type: mcp_call`, paired IDs and explicit status.
@@ -154,8 +158,11 @@ is reused for both requests and processes token fragments in memory, without
 running one Ansible task per token.
 
 Source checks and live test results are recorded separately in the decision
-history. Live HTTP/model requests have not been run as part of this source
-preparation.
+history. The first deployed documentation request returned HTTP 406 before SSE
+validation; the second prompt did not run. Version 0.0.2 corrects the diagnosed
+client negotiation header. No completed assistant answer, MCP call or deployed
+functional acceptance is established by that failed attempt; the upstream
+inference outcome was not established from the client result alone.
 
 ## References
 
