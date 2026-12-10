@@ -14,15 +14,17 @@
           Using the official Ansible Automation Platform documentation, which
           inventory variable makes the external AAP MCP server read-only, and
           what value enforces that mode? Cite the official documentation through
-          your normal references. Return only this JSON object, with the correct
-          variable name and a JSON boolean: {"variable": "name", "value": false}.
+          your normal references. Include exactly one json-fenced code block
+          containing this object with the correct variable and a JSON boolean:
+          {"variable": "name", "value": false}.
           Do not query or change any live AAP resources.
       - name: controller
         query: >-
           Use only the read-only AAP Controller tool api_job_templates_list.
           Call it once with page="1" and page_size="3". Do not launch jobs or
-          change anything. Return only JSON containing the total count and the
-          first three results in the exact API order, without reordering:
+          change anything. Include exactly one json-fenced code block containing
+          the total count and first three results in exact API order, without
+          reordering:
           {"count": 0, "templates": [{"id": 0, "name": "name"}]}.
           Replace the example values with the actual tool result, and include
           fewer than three templates if the API returns fewer.

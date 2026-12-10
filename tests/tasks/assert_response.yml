@@ -1,6 +1,13 @@
 ---
 # Parse the installed facade's SSE JSON records using native filters only.
 # Retained original tool events are evidence even when UI tool display is off.
+- name: Identify the current functional case
+  ansible.builtin.debug:
+    msg:
+      wf5_case: "{{ wf5_question.name }}"
+  when: wf5_question.name in ['documentation', 'controller']
+  no_log: false
+
 - name: Ask the assistant through the supported streaming facade
   ansible.builtin.uri:
     url: "{{ wf5_gateway }}/api/lightspeed/v1/ai/streaming_chat/"
@@ -29,33 +36,53 @@
       - wf5_http.content_type is match('^text/event-stream')
       - wf5_events | selectattr('event', 'equalto', 'start') | list | length == 1
       - wf5_events | selectattr('event', 'equalto', 'end') | list | length == 1
+      - wf5_events | selectattr('event', 'equalto', 'turn_complete') | list | length == 1
       - wf5_events | selectattr('event', 'equalto', 'error') | list | length == 0
     fail_msg: The assistant did not return a complete error-free event stream.
   no_log: false
 
-- name: Collect answer text and original tool evidence without per-token tasks
+- name: Collect the completed answer and original tool evidence
   ansible.builtin.set_fact:
-    wf5_answer_text: "{{ wf5_events | selectattr('event', 'equalto', 'token') | map(attribute='data.token') | join('') }}"
+    wf5_answer_text: "{{ (wf5_events | selectattr('event', 'equalto', 'turn_complete') | first).data.token }}"
     wf5_end: "{{ (wf5_events | selectattr('event', 'equalto', 'end') | first).data }}"
     wf5_tool_events: >-
       {{ (wf5_events | selectattr('original', 'defined') | map(attribute='original') | list)
          + (wf5_events | selectattr('event', 'in', ['tool_call', 'tool_result']) | list) }}
 
-- name: Read the requested JSON answer and classify native MCP events
+- name: Require completed answer text
+  ansible.builtin.assert:
+    that:
+      - wf5_answer_text is string and wf5_answer_text | trim | length > 0
+    fail_msg: The completed turn did not contain answer text.
+  no_log: false
+
+- name: Select the requested JSON code block from the normal answer
   ansible.builtin.set_fact:
-    wf5_answer: >-
-      {{ wf5_answer_text | trim | regex_replace('^```(?:json)?', '')
-         | regex_replace('```$', '') | trim | from_json }}
+    wf5_answer_blocks: >-
+      {{ wf5_answer_text | regex_findall('(?ms)^[ \t]*```json[ \t]*\r?\n(.*?)^[ \t]*```[ \t]*\r?$') }}
+
+- name: Require exactly one requested JSON code block
+  ansible.builtin.assert:
+    that:
+      - wf5_answer_blocks | length == 1
+    fail_msg: The answer did not contain exactly one requested JSON code block.
+  no_log: false
+
+- name: Decode the requested JSON answer
+  ansible.builtin.set_fact:
+    wf5_answer: "{{ wf5_answer_blocks[0] | from_json }}"
+
+- name: Classify native MCP calls and results
+  ansible.builtin.set_fact:
     wf5_mcp_calls: "{{ wf5_tool_events | selectattr('event', 'equalto', 'tool_call') | selectattr('data.type', 'equalto', 'mcp_call') | list }}"
     wf5_mcp_results: "{{ wf5_tool_events | selectattr('event', 'equalto', 'tool_result') | selectattr('data.type', 'equalto', 'mcp_call') | list }}"
 
-- name: Reject truncated answers and unknown tool event types
+- name: Reject unknown or failed tool events
   ansible.builtin.assert:
     that:
-      - wf5_end.truncated is defined and wf5_end.truncated is false
       - wf5_tool_events | map(attribute='data.type') | difference(['mcp_call', 'mcp_list_tools', 'file_search_call']) | length == 0
       - wf5_tool_events | selectattr('event', 'equalto', 'tool_result') | rejectattr('data.type', 'equalto', 'mcp_list_tools') | map(attribute='data.status') | difference(['success', 'completed']) | length == 0
-    fail_msg: The assistant answer was truncated, used an unsupported tool type or returned a failed tool result.
+    fail_msg: The assistant used an unsupported tool type or returned a failed tool result.
   no_log: false
 
 - name: Verify the documented fact and an official product reference

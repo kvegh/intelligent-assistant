@@ -1,7 +1,7 @@
 # Automation intelligent assistant
 
 Documentation, issue evidence and functional tests for the Ansible Automation
-Platform (AAP) intelligent assistant. Test source version: **0.0.2**. AutoDeploy
+Platform (AAP) intelligent assistant. Test source version: **0.0.3**. AutoDeploy
 owns the AAP installation and its private configuration; this repository adds
 no second deployment playbook or installer.
 
@@ -111,8 +111,8 @@ model/provider:
    read after both prompts detects changes to that reference during the test.
 
 Each HTTP request has a 120-second socket timeout and no automatic retry.
-Errors, missing stream completion, truncation, unexpected tools, unmatched
-results and incorrect data fail with a nonzero Ansible exit. Success returns
+Errors, missing completed-turn evidence, unexpected tools, unmatched results
+and incorrect data fail with a nonzero Ansible exit. Success returns
 exit 0 and a final `result: PASS` with the three checked outcomes. Protected
 inputs, assistant answers and operational object details remain hidden in logs.
 
@@ -146,16 +146,30 @@ The verified production MCP formatter returns one text block. Its output is a
 JSON object with one `text` field holding the Controller JSON response body. The
 test decodes those two explicit JSON layers and compares the actual tool body
 with the independent Controller read, before comparing the model answer. It
-rejects an HTTP error hidden inside a successful tool wrapper. Target runtime
-equivalence still needs the coordinated live check; another wrapper fails
-explicitly instead of being decoded through a speculative fallback.
+rejects an HTTP error hidden inside a successful tool wrapper. The coordinated
+live check verified this exact wrapper on the selected test deployment; a
+different wrapper still fails explicitly instead of being decoded through a
+speculative fallback.
 
 The existing certified AAP configuration modules do not submit assistant
 inference requests. `ansible.builtin.uri`, native JSON filters and assertions
 cover this supported HTTP interface without a custom client, filter plugin,
 streaming framework or additional dependency. The included assertion task file
-is reused for both requests and processes token fragments in memory, without
-running one Ansible task per token.
+is reused for both requests. It uses the completed turn's final answer, rather
+than joining token events that can include
+non-answer status text. Each semantic question requests exactly one json-fenced
+code block. Normal surrounding narrative/references are allowed. Native filters
+require exactly one block and decode its JSON before the same exact content
+checks. This is a test-answer convention, not a structured-output API guarantee;
+missing, multiple or malformed blocks fail as answer-format failures. Decoding
+and MCP classification have separate protected task labels. A case marker emits
+only the source-controlled documentation/controller enum, never response data.
+
+The producer emits `turn_complete` for `response.completed`; incomplete/failed
+responses emit `error`. Require one start, completed turn and end, no error, and
+a nonempty string final answer. The streamed `truncated: null` field concerns
+deprecated conversation-history truncation; it does not establish generation
+completion and is not used as that evidence.
 
 Source checks and live test results are recorded separately in the decision
 history. The first deployed documentation request returned HTTP 406 before SSE
@@ -163,6 +177,27 @@ validation; the second prompt did not run. Version 0.0.2 corrects the diagnosed
 client negotiation header. No completed assistant answer, MCP call or deployed
 functional acceptance is established by that failed attempt; the upstream
 inference outcome was not established from the client result alone.
+
+The corrected 0.0.2 request returned HTTP 200 and a complete error-free SSE
+stream, then failed the combined answer-decoding/tool-classification step. The
+retained sanitized result did not identify its question, so whether the other
+question ran is unknown. A subsequent bounded structural diagnostic confirmed
+that decoding the joined token text failed, while the tool data types were
+valid. That diagnostic did not test decoding the completed-turn answer field.
+Version 0.0.3 keeps separate decoding/classification labels and repairs the test
+oracle against the verified producer contract described above. A candidate
+live repeat passed the native completion and final-string guards,
+then failed JSON decoding. Its question was also not retained. The candidate now
+accepts one requested JSON code block within narrative and emits the safe case
+marker. No response data is logged; fact/reference, MCP operation/result and
+independent Controller comparisons remain strict.
+
+The coordinated 0.0.3 live run passed with exit 0, collected by
+2026-12-10 13:18:46 CET. It verified the documentation fact and official reference,
+the exact read-only Controller MCP call and actual response body, the model
+answer's count/IDs/names, and stable independent API reads before/after. This is
+bounded acceptance of those two workflows on the selected test deployment, not
+a formal code audit or a general model-quality assessment.
 
 ## References
 

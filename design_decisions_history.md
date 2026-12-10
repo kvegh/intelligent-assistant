@@ -1,5 +1,78 @@
 # Design decisions history
 
+## Correct the chat-answer test oracle (0.0.3) — 2026-12-10 13:07:04 CET
+
+The coordinated 0.0.2 functional run returned HTTP 200 and passed the complete,
+error-free SSE check. The evidenced request log interval was
+2026-12-10 12:50:00.852–12:50:28.339 CET. The process exited 2 at the combined
+JSON-answer decoding and native MCP event classification task. The retained
+sanitized runner result did not record its question, so which case failed and
+whether the other ran are unknown. This corrects the earlier claim that the
+second question did not run. No response payload was retained from that run.
+
+First split the protected decoding/classification tasks to distinguish their
+failure labels. Native syntax and four focused processing-stage fixtures passed
+in 5.812 s. A separately coordinated, single documentation diagnostic then
+confirmed complete/error-free SSE, a nonempty answer and valid file-search tool
+event types with no MCP call. The exact existing bare-answer JSON decoding
+raised JSONDecodeError. Only primitive structural results were returned; no raw
+answer was retained or published. A request ID is not a conversation ID.
+
+Official AAP 2.7 guidance describes prompt/answer chat, and the installed request
+schema has no structured-output option. The installed producer forwards normal
+answer text; joining token events can also include non-answer status text.
+Its response.completed branch emits turn_complete.data.token with the full
+answer; response.incomplete/response.failed emit error. The documented streaming
+truncated:null value is intentionally emitted and concerns deprecated history
+truncation, not generation completion.
+
+Use only the completed-turn final answer and require it to be a nonempty string.
+Require one start/turn_complete/end and no error, rather than interpreting the
+deprecated history field. First preserve both prompts and existing JSON/optional
+outer-fence normalization to isolate the established final-answer source defect.
+That candidate passed syntax and nine affected offline fixtures in 12.652 s.
+A coordinated live repeat, collected at 2026-12-10 13:12:18 CET, passed native
+completion and final-string guards but exited 2 at isolated JSON decoding. Its
+sanitized result also omitted the question label; case identity and whether the
+other question ran remain unknown. No payload was retained.
+
+This actual final-answer decoding failure justifies requesting exactly one
+json-fenced block per existing semantic question and allowing normal surrounding
+narrative/references. Require exactly one block and decode it with native filters;
+missing, multiple or malformed blocks fail clearly. Add an enum-only current-case
+marker so the runner can distinguish documentation/controller without answer or
+credential logging. Keep separate protected decoding and classification labels.
+Preserve exact documentation variable/boolean/official reference and actual MCP
+body/independent count, IDs and names comparisons. No custom parser, framework,
+model setting or runtime change is added. No retry or publication is automatic.
+
+Final fenced-answer candidate validation: native source syntax and twelve
+affected offline fixtures passed in 16.562 s. They cover normal narrative plus
+one JSON fence, status tokens separate from the final answer, retained MCP body
+comparison, missing/multiple/malformed blocks, completion/error/string guards,
+wrapped HTTP/body errors, wrong documentation boolean and wrong model-reported
+Controller result. Every fixture verified the enum-only case marker. Whitespace
+checks passed. These offline checks made no model request.
+
+The coordinated final functional run exited 0, collected by
+2026-12-10 13:18:46 CET. Its safe result identified the Controller case and final
+assistant-answer comparison. Whole-play exit 0 establishes both semantic cases,
+actual MCP call/body and reported count/IDs/names comparisons, plus stable
+independent Controller reads before/after. Exact tested source SHA-256 values:
+- tests/verify_deployment.yml:
+  797dd65ab7e95ef55cddb29b5da37730124dcea12df9253b5fc6c8777288d8cb
+- tests/tasks/assert_response.yml:
+  dcc489b055542883168ee78296fb6e52c1d097034f6db302615eef7fdc633133
+
+No executable bytes changed after that run. This verifies the two bounded
+assistant workflows on the selected test deployment, not a formal audit or
+general answer/model quality. Exact live start/end times and active effort are
+not available here; the approximately 43 minutes from the first evidenced
+HTTP406 to the collected PASS include client/oracle diagnosis, fixture checks
+and coordination, not measured continuous work. Broader deployment cleanup and
+parent acceptance remain with their owner. Implementation commit: pending.
+
+
 ## Correct facade request negotiation (0.0.2) — 2026-12-10 12:41:33 CET
 
 The first coordinated deployed functional run reached the selected test AAP:
