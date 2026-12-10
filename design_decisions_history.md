@@ -62,7 +62,12 @@ added to the project.
 Live HTTP/model execution, deployed functional acceptance and a normal AAP
 end-to-end run remain unperformed for this source increment. The test leaves
 only its own fresh assistant conversations if history is retained; it does not
-read/delete earlier history or launch jobs. Implementation commit: pending.
+read/delete earlier history or launch jobs. Implementation:
+`895b279c597378d764860870f6e029abd2247230` (test source 0.0.1), published
+with an independent SSH remote-main readback. This is source delivery only;
+actual target runtime format, model/provider operation, real tool results and
+full deployed functional acceptance remain pending the coordinated live run.
+No tag was created by this source publication.
 
 
 ## Reuse the verified production reference — 2026-12-10 CET
