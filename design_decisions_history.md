@@ -70,7 +70,9 @@ general answer/model quality. Exact live start/end times and active effort are
 not available here; the approximately 43 minutes from the first evidenced
 HTTP406 to the collected PASS include client/oracle diagnosis, fixture checks
 and coordination, not measured continuous work. Broader deployment cleanup and
-parent acceptance remain with their owner. Implementation commit: pending.
+parent acceptance remain with their owner. Implementation commit:
+`d4e2bad5e8fa5ee4bd306de8a9d9b3a2ddbc1f15` (published and independently
+read back from the SSH main reference).
 
 
 ## Correct facade request negotiation (0.0.2) — 2026-12-10 12:41:33 CET
