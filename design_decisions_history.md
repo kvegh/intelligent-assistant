@@ -26,7 +26,9 @@ Native source syntax passed. Both affected existing stream fixtures passed
 (documentation and Controller), with a combined fixture duration of 2.743 s.
 These were offline checks in the existing execution environment; no model
 request or live retry occurred. Live repeat and full functional acceptance
-remain pending coordinated execution. Implementation commit: pending.
+remain pending coordinated execution. Implementation commit:
+`e9d86b38f447b15123abb0ad6b971e2be55d9dbf` (published and independently
+read back from the SSH main reference).
 
 
 ## Add native deployed functional tests (0.0.1) — 2026-12-10 11:13 CET
