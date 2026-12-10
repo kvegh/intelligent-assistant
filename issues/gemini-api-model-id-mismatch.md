@@ -1,10 +1,21 @@
 # Gemini API Compatibility: Model ID Prefix Mismatch with llama-stack
 
-## Summary
+## Status — 2026-12-10
+
+This file records an earlier investigation and manual workaround. Its model
+catalog, model-ID and runtime observations were not reverified in the current
+recheck. Do not treat them as current provider availability or compatibility
+results. The vendor bundle's native `lightspeed_chatbot_model_id` already feeds
+both chat pipelines and `INFERENCE_MODEL`; the older Python model-mesh override
+below is not an assumed requirement. Confirm the current canonical provider ID
+and actual chatbot behavior before choosing a repair. No model or backend
+change was selected. See the [current recheck](../README.md).
+
+## Historical summary
 
 When using Google Gemini as the LLM backend for the AAP Intelligent Assistant via the OpenAI-compatible endpoint, a model ID naming mismatch prevents the chatbot from finding the registered inference model. This is a Gemini-specific issue on top of the general installer bug documented in `installer-bug-chatbot-openai-model-not-registered.md` — fixing the installer bug alone is not sufficient for Gemini.
 
-## Affected Configuration
+## Configuration reported earlier
 
 - `lightspeed_chatbot_default_provider=openai`
 - `lightspeed_chatbot_model_url=https://generativelanguage.googleapis.com/v1beta/openai/`
@@ -31,7 +42,7 @@ After applying the workaround for the installer model registration bug, one of:
   ```
   This occurs when the `model_id` in the llama-stack config does not match the identifier that the lightspeed-core constructs when sending queries.
 
-## Root Cause
+## Earlier diagnosis
 
 Two interacting issues:
 

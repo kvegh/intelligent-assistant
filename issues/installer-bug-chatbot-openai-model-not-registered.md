@@ -6,10 +6,36 @@ The AAP 2.7 containerized installer fails to register the inference model in the
 
 ## Affected Version
 
-- AAP containerized installer bundle 2.7-8
+- AAP containerized installer bundle 2.7-8: original runtime report.
+- Bundle 2.7-12.5: unchanged-template source reproduction on 2026-12-10; live query behavior not rechecked.
 - `ansible.containerized_installer` collection shipped with the above
 
-## Symptoms
+## Bundle recheck — 2026-12-10 09:48 CET
+
+Read the template from the existing vendor bundle 2.7-12.5 without changing it.
+The bundled collection manifest reports `ansible.containerized_installer` 2.7.0.
+Template SHA256:
+`0b00d68cbaa2441ab88d9c91659f75bd958ae48d1b1ee86371a8247b3788c658`.
+
+An isolated Jinja/YAML render of the actual `registered_resources.models` block
+registered one inference model for `rhoai` and none for `openai` or `azure`.
+All three renders retained one embedding model. The same provider-only
+conditional is therefore present in this newer bundle.
+
+This result is source evidence, not a live chatbot failure or installer test.
+The installed configuration was not read: the attempted guest-agent source
+inspection was refused by its existing execution policy, which was preserved.
+The bundle artifact supplied the source reproduction instead. No provider
+catalog or inference request, configuration change or restart occurred.
+
+The checked native installer settings do not expose the full registration block.
+Its ordinary model-ID input already feeds the chatbot and both chat pipelines.
+A minimal guarded post-install registration repair remains a proposal; neither
+that repair nor the older manual workaround below was selected or applied by
+this recheck. Live model-ID, adapter and MCP behavior remain unverified. See the
+[current scope and acceptance boundary](../README.md).
+
+## Historical runtime symptoms (original report)
 
 - The chat bubble appears in the AAP UI (may require a hard browser refresh after initial install).
 - The Lightspeed gateway status shows `status: good`.
@@ -75,7 +101,11 @@ registered_resources:
 
 Note: The `openai` provider type (`remote::openai`) validates the model against the provider's `/models` endpoint during startup. When `provider_model_id` is `null`, llama-stack falls back to using `model_id` (which includes the provider prefix, e.g. `openai/gpt-4o`) for validation, causing a mismatch against the API's model list (which returns just `gpt-4o`). Setting `provider_model_id` explicitly avoids this.
 
-## Workaround
+## Historical manual workaround
+
+The following procedure is retained from the earlier investigation. It is not
+the selected or implemented WF5 automation. A fresh live test must establish
+which changes are necessary for the actual provider and installer version.
 
 **Step 1** — Back up the original config:
 

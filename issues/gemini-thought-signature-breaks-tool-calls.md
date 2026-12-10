@@ -1,18 +1,28 @@
 # Gemini 3.x Models: thought_signature Breaks Tool/Function Calling in Intelligent Assistant
 
-## Summary
+## Status — 2026-12-10
 
-All current Gemini 3.x models require a `thought_signature` field to be echoed back when returning function call results. The llama-stack OpenAI adapter used by the AAP Intelligent Assistant does not handle this field. As a result, any query that triggers MCP tool usage (e.g. "show me the latest job") fails with a 400 error, while plain RAG/documentation queries work fine.
+This file preserves an earlier runtime investigation. The original observation
+time and exact adapter revision are not established here. Current model
+availability and the installed AAP adapter's signature handling were not tested
+in the bundle-source recheck. The current [Google compatibility guide](https://ai.google.dev/gemini-api/docs/openai)
+documents thought-signature support; that does not prove that the installed AAP
+adapter preserves it. Keep the approved Gemini baseline until evidence and an
+actual user decision justify a change. See the [current scope](../README.md).
 
-Google has deprecated all Gemini 2.5 models (which did not require thought signatures), so there is currently no Gemini model available via the Gemini API that supports tool calling through llama-stack.
+## Historical summary
 
-## Affected Configuration
+The earlier investigation reported missing `thought_signature` fields during Gemini 3.x function-result round trips through the installed llama-stack OpenAI adapter. MCP queries reportedly failed with HTTP 400, while documentation queries succeeded. This is a historical report, not a current test of all Gemini models or adapter versions.
+
+The earlier report claimed that all Gemini 2.5 models were deprecated and no available Gemini model could perform tool calls through llama-stack. Those blanket availability and compatibility claims are unverified now and must not be used as current conclusions.
+
+## Configuration reported earlier
 
 - Any Gemini 3.x model used via the OpenAI-compatible endpoint (`generativelanguage.googleapis.com`)
 - `lightspeed_chatbot_default_provider=openai`
 - AAP 2.7 containerized deployment
 
-## Symptoms
+## Historical symptoms
 
 - Plain questions answered via RAG/knowledge_search work correctly.
 - Any query that triggers MCP tool calls (job status, inventory lookups, etc.) fails with:
@@ -27,28 +37,28 @@ Google has deprecated all Gemini 2.5 models (which did not require thought signa
   'message': 'Function call is missing a thought_signature in functionCall parts...'}}]
   ```
 
-## Root Cause
+## Earlier diagnosis
 
 Gemini 3.x models include thinking capabilities. When the model returns a function/tool call, the response includes a `thought_signature` field. The Gemini API requires this field to be included in the subsequent request that provides the function result. This is a round-trip protocol requirement documented at https://ai.google.dev/gemini-api/docs/thought-signatures.
 
 llama-stack's OpenAI provider adapter (`remote::openai`) does not preserve or forward the `thought_signature` field when relaying tool call results back to the API. The field is silently dropped, causing the Gemini API to reject the follow-up request.
 
-This is a **llama-stack limitation**, not an AAP bug. It affects any llama-stack deployment using Gemini 3.x models with tool calling.
+The earlier report attributed the failure to its llama-stack adapter. Applicability to the current installed adapter must be verified.
 
-## Models Tested
+## Previously reported model results
 
-| Model | RAG queries | Tool calls (MCP) | Status |
+| Model | RAG queries | Tool calls (MCP) | Historical status |
 |---|---|---|---|
 | `gemini-3.7-flash` | Works | Fails (thought_signature) | Available |
 | `gemini-3.1-pro-preview` | Works | Fails (thought_signature) | Available |
 | `gemini-2.5-pro` | N/A | N/A | Deprecated (404) |
 | `gemini-2.5-flash` | N/A | N/A | Deprecated (404) |
 
-All available 3.x models are expected to have the same issue.
+The earlier analysis extrapolated the result to all available 3.x models. That inference was not retested in the current recheck.
 
-## Workaround: Switch to a Non-Gemini Model
+## Historical workaround: switch to a non-Gemini model
 
-Since no current Gemini model works for tool calling through llama-stack, the workaround is to switch to a different LLM provider that uses standard OpenAI-compatible function calling without thought signatures. Options include:
+The earlier workaround proposed changing provider. No such change is selected by the current review. The examples below are historical alternatives, not verification of current availability, support or compatibility:
 
 - **vLLM** with an open model (e.g. Llama, Mistral)
 - **Red Hat AI Inference Server** (RHAIS)
@@ -114,11 +124,11 @@ podman logs --tail 5 ansible-lightspeed-chatbot
 
 Test a tool-calling query in the UI (e.g. "what is the status of the latest job") to confirm MCP tools work.
 
-## Permanent Fix
+## Adapter behavior that must be verified
 
-This requires llama-stack to support Gemini's thought_signature protocol in its OpenAI provider adapter. Specifically, the adapter must:
+For the reported protocol path, the adapter must preserve Gemini's thought-signature data. The earlier investigation identified these requirements:
 
 1. Preserve the `thought_signature` field from the model's function call response
 2. Include it in the subsequent request that provides the function result
 
-Until this is implemented upstream, Gemini 3.x models cannot be used for tool-calling workflows through llama-stack.
+A current functional test must establish whether the installed adapter meets these requirements. No present-day blanket incompatibility conclusion follows from this historical record.

@@ -1,5 +1,15 @@
 # AAP Intelligent Assistant Setup — Reproducibility Guide
 
+## Current status — 2026-12-10
+
+This is the historical manual setup recipe. AutoDeploy now owns the installer
+inventory settings and installation path. The current WF5 review preserves the
+previously approved Gemini baseline. The bundle-source recheck confirmed the
+missing inference registration in 2.7-12.5; current model-ID and live MCP
+compatibility remain unverified. No manual workaround or provider change was
+selected by that recheck. Read the [current scope and evidence](README.md)
+before using the older procedures below.
+
 ## Goal
 
 Deploy the Automation Intelligent Assistant (Ansible Lightspeed chatbot) on an existing containerized AAP 2.7 installation, using Google Gemini as the LLM backend via the OpenAI-compatible endpoint.
