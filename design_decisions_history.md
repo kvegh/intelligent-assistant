@@ -26,6 +26,13 @@ its implementation or selecting a provider. The separately deferred formal
 review remains deferred; a past approval or test does not authorize another
 run. Documentation publication and fresh-agent recreation are separate outcomes.
 
+Documentation implementation: `40bcb6c42bb4210d7e64eb1c24829737c17412dd`.
+Only Markdown changed; executable/configuration/Vault/version files are
+unchanged. File-scope, whitespace, local-reference and public added-line
+privacy checks passed. This is documentation verification, not runtime or
+recreation acceptance.
+
+
 ## Correct the chat-answer test oracle (0.0.3) — 2026-12-10 13:07:04 CET
 
 The coordinated 0.0.2 functional run returned HTTP 200 and passed the complete,
