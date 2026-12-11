@@ -7,7 +7,7 @@ The AAP 2.7 containerized installer fails to register the inference model in the
 ## Affected Version
 
 - AAP containerized installer bundle 2.7-8: original runtime report.
-- Bundle 2.7-12.5: unchanged-template source reproduction on 2026-12-10; live query behavior not rechecked.
+- Bundle 2.7-12.5: unchanged-template source reproduction on 2026-12-10; the subsequently repaired selected route passed bounded functional tests.
 - `ansible.containerized_installer` collection shipped with the above
 
 ## Bundle recheck — 2026-12-10 09:48 CET
@@ -34,6 +34,18 @@ A minimal guarded post-install registration repair remains a proposal; neither
 that repair nor the older manual workaround below was selected or applied by
 this recheck. Live model-ID, adapter and MCP behavior remain unverified. See the
 [current scope and acceptance boundary](../README.md).
+
+## Current resolution boundary — 2026-12-11 CET
+
+The recheck above describes what was known at 09:48 CET, before implementation.
+AutoDeploy 0.25.0 subsequently implemented a guarded native post-install repair
+and the selected test route passed real documentation and Controller MCP
+workflows on 2026-12-10. See [current ownership and evidence](../README.md).
+The vendor template defect remains in the checked bundle; it is not an open
+requirement for another installer here. The isolated repair preserves a valid
+file, while a full vendor-stage repeat overwrites and repairs it and restarts
+the chatbot. Later-bundle behavior needs its own source/runtime evidence.
+The generic manual workaround below remains historical.
 
 ## Historical runtime symptoms (original report)
 

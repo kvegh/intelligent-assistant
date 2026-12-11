@@ -20,6 +20,45 @@ AutoDeploy already passes the provider, endpoint, model, protected API key and
 MCP switches to the vendor installer. The separate private companion's older
 configuration snapshot is not consumed by that installation path.
 
+## Continuation and recreation
+
+Start with this README and [decision history](design_decisions_history.md), then
+retrieve the current public/private AutoDeploy repositories and this project's
+private companion through established access. Repository documentation and IaC
+are the continuation baseline; old chats, the previous Beads database and a
+shared Dolt service are not recreation dependencies. Beads still tracks active
+ownership, holds and work; historical approvals do not grant new execution rights.
+No fresh-agent or from-scratch recreation was performed by this documentation pass.
+
+The active installation contract is AutoDeploy's existing stage 52, not the
+historical manual recipe or the companion's 2026-11-24 snapshot. Its private
+`aap_installer_lightspeed_by_deployment` mapping selects only the provider,
+endpoint, model, protected API key and two MCP switches for an exact deployment;
+other deployments retain shared defaults. Do not infer the selected test backend
+from a shared Gemini-default table. Use the existing protected Vault inputs and
+operator-established decryption source; no new credential source is selected.
+
+AutoDeploy implementation
+[`cc215611fc8e25c94ea8fe339997953a5140d597`](https://github.com/kvegh/aap-autodeploy-configascode/commit/cc215611fc8e25c94ea8fe339997953a5140d597)
+provides the native registration repair in
+`playbooks/tasks/aap-lightspeed-registration.yml`. Its
+[README, Lightspeed model registration](https://github.com/kvegh/aap-autodeploy-configascode/blob/b7bf2291989609b372d8bb156da9e7d9c4400cea/README.md#lightspeed-model-registration)
+and [decision history](https://github.com/kvegh/aap-autodeploy-configascode/blob/b7bf2291989609b372d8bb156da9e7d9c4400cea/design_decisions_history.md)
+record installation ownership, selected inputs and acceptance. A valid registry
+is unchanged by the isolated repair. A full vendor-stage repeat overwrites it,
+then the repair restores the missing model and restarts the chatbot; full-stage
+repetition is therefore not change-free. Do not repeat installation as a probe.
+
+The next safe step is to reconcile the intended deployment with those current
+protected inputs and the test prerequisites below before an authorized test or
+change. WF5's earlier AAP-update pause and Google-specific investigation are
+superseded by the completed selected-route adaptation; they are not current
+blockers. Formal full-project review remains separately deferred. Provider
+rotation, unrelated model evaluation and manual host fixes are not implied.
+This AAP assistant is separate from the native coding-CLI
+[Assistant Team](https://github.com/kvegh/assistant-team); its broker, saved CLI
+logins and team roles are not Lightspeed dependencies.
+
 ## Confirmed bundle finding
 
 The 2026-12-10 recheck read the unchanged vendor template from the existing
@@ -44,9 +83,9 @@ service restart or configuration change was made during this recheck. See the
 The native model-ID input feeds both chat pipelines and the chatbot's
 `INFERENCE_MODEL`. Synthetic bare and prefixed IDs remained aligned. The large
 manual model-mesh override in the older notes is not an assumed requirement.
-The requested reference's exact model ID and the target adapter's tool-call
-compatibility still need verification on the selected test installation. Historical Gemini availability and
-compatibility claims below are not current test results.
+The selected reference route and its tool-call behavior passed the bounded
+2026-12-10 functional run below. Historical Gemini availability and compatibility
+claims are not current test results for that selected route.
 
 ## Repair ownership and acceptance boundary
 
@@ -59,9 +98,8 @@ it does not introduce another installer or configuration owner.
 
 The deployment acceptance scope includes a real documentation question and a
 read-only MCP question through the chatbot. Health checks and source rendering
-alone do not establish that behavior. The versioned test below provides those
-checks; live acceptance remains unverified until it passes against the repaired
-installation. Offline fixtures do not establish deployed behavior.
+alone do not establish that behavior. The versioned test below passed those
+checks on the selected test installation on 2026-12-10. Offline fixtures alone do not establish deployed behavior.
 
 ## Deployed functional test
 

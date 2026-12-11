@@ -3,12 +3,13 @@
 ## Current status — 2026-12-10
 
 This is the historical manual setup recipe. AutoDeploy now owns the installer
-inventory settings and installation path. The current WF5 review preserves the
-previously approved Gemini baseline. The bundle-source recheck confirmed the
-missing inference registration in 2.7-12.5; current model-ID and live MCP
-compatibility remain unverified. No manual workaround or provider change was
-selected by that recheck. Read the [current scope and evidence](README.md)
-before using the older procedures below.
+inventory settings and installation path. The 2026-12-10 user-directed
+adaptation reused the verified production Claude Opus 4.6 OpenAI-compatible MaaS route and passed the two bounded real assistant
+workflows. That supersedes the earlier Gemini-preservation assumption. AutoDeploy
+0.25.0 owns the native missing-model registration repair; the manual edits,
+credential creation, provider claims and restart steps below are historical
+material, not the current recreation procedure or permission to execute them.
+Read the [current scope, ownership and evidence](README.md) first.
 
 ## Goal
 

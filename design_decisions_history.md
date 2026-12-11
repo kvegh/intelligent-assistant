@@ -1,5 +1,31 @@
 # Design decisions history
 
+## Reconcile repository-only continuation — 2026-12-11 18:16 CET
+
+User decision of 2026-12-11 (exact message time unavailable): necessary project
+knowledge belongs in owning repository documentation so a fresh agent can
+understand and continue without chat restoration, the previous Beads database or
+a shared Dolt service. Beads remains the live tracker. This documents that
+approved baseline without changing runtime, credentials, source version or any
+existing execution boundary; actual recreation remains untested.
+
+The knowledge review reconciled current published source
+`55f55ff062803c4e08340e976e70b6d7005fe85f`, actual WF5 task evidence and accessible
+primary conversations. Correct the stale TODO/manual-guide prefaces: the user's
+working-reference instruction superseded the Gemini assumption; native repair
+`cc215611fc8e25c94ea8fe339997953a5140d597` in AutoDeploy and assistant test
+`d4e2bad5e8fa5ee4bd306de8a9d9b3a2ddbc1f15` passed their recorded bounded deployed
+acceptance on 2026-12-10. Earlier failures and the original pause are preserved
+as history. The private companion is a historical snapshot, not another active
+installer input. Existing detailed SSE, citation, model-answer and MCP-body
+contracts remain authoritative for this test version.
+
+Agent documentation choice: link the owning AutoDeploy source/README/history
+and state its full-stage repeat/restart limitation here, instead of duplicating
+its implementation or selecting a provider. The separately deferred formal
+review remains deferred; a past approval or test does not authorize another
+run. Documentation publication and fresh-agent recreation are separate outcomes.
+
 ## Correct the chat-answer test oracle (0.0.3) — 2026-12-10 13:07:04 CET
 
 The coordinated 0.0.2 functional run returned HTTP 200 and passed the complete,

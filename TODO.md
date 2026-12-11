@@ -2,8 +2,9 @@
 
 Current task state is maintained in the existing Beads tracker. The user resumed
 WF5 on 2026-12-10. The newer-bundle source check is recorded in [README.md](README.md);
-the review, proposed repair and live acceptance are unfinished. Preserve the
-original pause decision below as history, not as the current task state.
+the native AutoDeploy repair and the two real assistant workflows passed on
+2026-12-10. The formal full-project review remains separately deferred. Preserve
+the original pause decision below as history, not as the current task state.
 
 ## Original pause — 2026-12-06
 
